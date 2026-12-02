@@ -1,0 +1,105 @@
+import math
+from constants import (
+    SCREEN_WIDTH,
+    SCREEN_HEIGHT,
+    BG_COLOR,
+    GROUND_Y,
+    GROUND_COLOR,
+    GROUND_LINE_COLOR,
+    PLAYER_START_X,
+    PLAYER_WALK_SPEED,
+    SCROLL_SPEED,
+    JUMP_VELOCITY,
+    GRAVITY
+)
+from runner_sprite import FOOT_OFFSET_Y, draw_run_1, draw_run_2
+
+
+class GamePlay:
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.x = float(PLAYER_START_X)
+        self.ground_y = float(GROUND_Y - FOOT_OFFSET_Y)
+        self.y = self.ground_y
+        self.vy = 0.0
+        self.is_grounded = True
+        self.is_crouching = False
+        self.scroll_x = 0.0
+        self.walk_phase = 0.0
+        self.text_items = []
+
+    def update(self, dt, jump_pressed=False, crouch_held=False):
+        self.scroll_x = (self.scroll_x + SCROLL_SPEED * dt) % SCREEN_WIDTH
+        self.walk_phase += dt * 10.0
+
+        if jump_pressed and self.is_grounded:
+            self.vy = JUMP_VELOCITY
+            self.is_grounded = False
+            self.is_crouching = False
+
+        if not self.is_grounded:
+            gravity_mult = 1.6 if crouch_held else 1.0
+            self.vy += GRAVITY * gravity_mult * dt
+            self.y += self.vy * dt
+
+            if self.y >= self.ground_y:
+                self.y = self.ground_y
+                self.vy = 0.0
+                self.is_grounded = True
+        else:
+            self.is_crouching = crouch_held
+
+    def draw(self, ctx):
+        self.text_items = []
+
+        # Latar belakang
+        ctx.save()
+        ctx.set_source_rgb(BG_COLOR[0] / 255.0, BG_COLOR[1] / 255.0, BG_COLOR[2] / 255.0)
+        ctx.rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+        ctx.fill()
+
+        # Elemen latar belakang berulang (awan sederhana) agar gerak terasa jelas
+        cloud_spacing = 260.0
+        cloud_offset = (self.scroll_x * 0.35) % cloud_spacing
+        ctx.set_source_rgba(1.0, 1.0, 1.0, 0.75)
+
+        cx = -cloud_offset
+        while cx < SCREEN_WIDTH + cloud_spacing:
+            ctx.arc(cx + 50, 110, 22, 0, 2 * math.pi)
+            ctx.arc(cx + 72, 102, 26, 0, 2 * math.pi)
+            ctx.arc(cx + 96, 110, 20, 0, 2 * math.pi)
+            ctx.fill()
+            cx += cloud_spacing
+
+        # Tanah
+        ctx.set_source_rgb(GROUND_COLOR[0] / 255.0, GROUND_COLOR[1] / 255.0, GROUND_COLOR[2] / 255.0)
+        ctx.rectangle(0, GROUND_Y, SCREEN_WIDTH, SCREEN_HEIGHT - GROUND_Y)
+        ctx.fill()
+
+        # Garis pijakan tanah
+        ctx.set_source_rgb(GROUND_LINE_COLOR[0] / 255.0, GROUND_LINE_COLOR[1] / 255.0, GROUND_LINE_COLOR[2] / 255.0)
+        ctx.set_line_width(4)
+        ctx.move_to(0, GROUND_Y)
+        ctx.line_to(SCREEN_WIDTH, GROUND_Y)
+        ctx.stroke()
+
+        # Penanda jarak/tekstur tanah yang ikut bergeser ke kiri
+        mark_spacing = 80.0
+        mark_offset = self.scroll_x % mark_spacing
+        ctx.set_line_width(3)
+        mx = -mark_offset
+        while mx < SCREEN_WIDTH + mark_spacing:
+            ctx.move_to(mx, GROUND_Y + 22)
+            ctx.line_to(mx - 22, GROUND_Y + 46)
+            ctx.stroke()
+            mx += mark_spacing
+
+        ctx.restore()
+
+        # Ganti pose lari 1 dan lari 2 secara bergantian
+        if math.sin(self.walk_phase) >= 0:
+            draw_run_1(ctx, self.x, self.y)
+        else:
+            draw_run_2(ctx, self.x, self.y)
