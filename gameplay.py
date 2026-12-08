@@ -1,4 +1,6 @@
 import math
+import random
+import pygame
 from constants import (
     SCREEN_WIDTH,
     SCREEN_HEIGHT,
@@ -12,8 +14,12 @@ from constants import (
     JUMP_VELOCITY,
     GRAVITY
 )
+from poster import buat_hitbox_obstacle_poster, gambar_obstacle_poster
 from runner_sprite import FOOT_OFFSET_Y, draw_run_1, draw_run_2
+from bpn import gambar_obstacle_bpn, buat_hitbox_obstacle_bpn
 
+OBSTACLE_SCALE = 0.45
+OBSTACLE_POSTER_SCALE = 0.45
 
 class GamePlay:
     def __init__(self):
@@ -30,8 +36,39 @@ class GamePlay:
         self.walk_phase = 0.0
         self.text_items = []
 
+        self.waktu = 0.0
+        self.obstacles = []
+        self.spawn_timer = 1.5
+        self.game_over = False
+        self.prev_jump_pressed = False
+
+        self.current_speed = float(SCROLL_SPEED)
+
+        self.waktu = 0.0
+        self.score = 0
+
+    def get_player_hitbox(self):
+        lebar = 44
+        tinggi = 80 if self.is_crouching else 140
+        rect = pygame.Rect(0, 0, lebar, tinggi)
+        rect.midbottom = (int(self.x), int(self.y + FOOT_OFFSET_Y))
+        return rect
+
     def update(self, dt, jump_pressed=False, crouch_held=False):
-        self.scroll_x = (self.scroll_x + SCROLL_SPEED * dt) % SCREEN_WIDTH
+        just_pressed_jump = jump_pressed and not self.prev_jump_pressed
+        self.prev_jump_pressed = jump_pressed
+
+        max_speed = SCROLL_SPEED * 2.5
+        self.current_speed = min(max_speed, SCROLL_SPEED + self.waktu * 15.0)
+
+        if self.game_over:
+            if just_pressed_jump:
+                self.reset()
+            return
+
+        self.waktu += dt
+        self.score = int(self.waktu * 10)
+        self.scroll_x = (self.scroll_x + self.current_speed * dt) % SCREEN_WIDTH
         self.walk_phase += dt * 10.0
 
         if jump_pressed and self.is_grounded:
@@ -51,16 +88,61 @@ class GamePlay:
         else:
             self.is_crouching = crouch_held
 
+        self.spawn_timer -= dt
+        if self.spawn_timer <= 0:
+            jenis = random.choice(["bpn", "poster"])
+            if jenis == "bpn":
+                self.obstacles.append({
+                    "type": "bpn",
+                    "x": float(SCREEN_WIDTH + 120),
+                    "y": float(GROUND_Y),
+                    "scale": OBSTACLE_SCALE,
+                    "speed_mult": 1.0,
+                })
+            else:
+                self.obstacles.append({
+                    "type": "poster",
+                    "x": float(SCREEN_WIDTH + 120),
+                    "y": float(GROUND_Y - 140), 
+                    "scale": OBSTACLE_POSTER_SCALE,
+                    "speed_mult": 1.15,         
+                })
+            speed_ratio = SCROLL_SPEED / self.current_speed
+            self.spawn_timer = random.uniform(1.8, 3.2) * speed_ratio
+
+        for obs in self.obstacles:
+            obs["x"] -= self.current_speed * dt
+        self.obstacles = [obs for obs in self.obstacles if obs["x"] > -150]
+
+        player_hitbox = self.get_player_hitbox()
+        for obs in self.obstacles:
+            if obs["type"] == "bpn":
+                obs_hitbox = buat_hitbox_obstacle_bpn(
+                    (int(obs["x"]), int(obs["y"])),
+                    scale=obs["scale"],
+                )
+            else:
+                obs_hitbox = buat_hitbox_obstacle_poster(
+                    obs["x"],
+                    obs["y"],
+                    scale=obs["scale"],
+                )
+
+            if player_hitbox.colliderect(obs_hitbox):
+                self.game_over = True
+                break
+
     def draw(self, ctx):
         self.text_items = []
-
-        # Latar belakang
+        self.text_items.append(
+            (f"SKOR: {self.score}", SCREEN_WIDTH - 110, 35, 36, (30, 30, 30))
+        )
+        
         ctx.save()
         ctx.set_source_rgb(BG_COLOR[0] / 255.0, BG_COLOR[1] / 255.0, BG_COLOR[2] / 255.0)
         ctx.rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
         ctx.fill()
 
-        # Elemen latar belakang berulang (awan sederhana) agar gerak terasa jelas
         cloud_spacing = 260.0
         cloud_offset = (self.scroll_x * 0.35) % cloud_spacing
         ctx.set_source_rgba(1.0, 1.0, 1.0, 0.75)
@@ -85,7 +167,7 @@ class GamePlay:
         ctx.line_to(SCREEN_WIDTH, GROUND_Y)
         ctx.stroke()
 
-        # Penanda jarak/tekstur tanah yang ikut bergeser ke kiri
+        # tekstur tanah
         mark_spacing = 80.0
         mark_offset = self.scroll_x % mark_spacing
         ctx.set_line_width(3)
@@ -98,8 +180,21 @@ class GamePlay:
 
         ctx.restore()
 
-        # Ganti pose lari 1 dan lari 2 secara bergantian
+        for obs in self.obstacles:
+            if obs["type"] == "bpn":
+                gambar_obstacle_bpn(ctx, obs["x"], obs["y"], self.waktu, scale=obs["scale"])
+            else:
+                gambar_obstacle_poster(ctx, obs["x"], obs["y"], self.waktu, scale=obs["scale"])
+        # pose lari
         if math.sin(self.walk_phase) >= 0:
             draw_run_1(ctx, self.x, self.y)
         else:
             draw_run_2(ctx, self.x, self.y)
+
+        if self.game_over:
+            self.text_items.append(
+                ("GAME OVER", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 - 20, 64, (220, 40, 40))
+            )
+            self.text_items.append(
+                ("Tekan SPASI untuk main lagi", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 + 30, 30, (40, 40, 40))
+            )
