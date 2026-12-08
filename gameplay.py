@@ -18,10 +18,14 @@ from poster import buat_hitbox_obstacle_poster, gambar_obstacle_poster
 from runner_sprite import FOOT_OFFSET_Y, draw_run_1, draw_run_2
 from bpn import gambar_obstacle_bpn, buat_hitbox_obstacle_bpn
 from hemaijo import gambar_obstacle_hemaijo, buat_hitbox_obstacle_hemaijo
+from hemahitam import gambar_model_hemahitam, buat_hitbox_obstacle_hemahitam
+from UKMKaos import gambar_model_ukmkaos, buat_hitbox_obstacle_UKMKaos
 
 OBSTACLE_SCALE = 0.45
 OBSTACLE_POSTER_SCALE = 0.45
 OBSTACLE_HEMAIJO_SCALE = 1.0
+OBSTACLE_HEMAHITAM_SCALE = 0.40
+OBSTACLE_UKMKAOS_SCALE = 0.40
 
 
 class GamePlay:
@@ -90,8 +94,16 @@ class GamePlay:
             self.is_crouching = crouch_held
 
         self.spawn_timer -= dt
+
         if self.spawn_timer <= 0:
-            jenis = random.choice(["bpn", "poster", "hemaijo"])
+            jenis = random.choice([
+                "bpn",
+                "poster",
+                "hemaijo",
+                "hemahitam",
+                "ukmkaos"
+            ])
+
             if jenis == "bpn":
                 self.obstacles.append({
                     "type": "bpn",
@@ -100,6 +112,7 @@ class GamePlay:
                     "scale": OBSTACLE_SCALE,
                     "speed_mult": 1.0,
                 })
+
             elif jenis == "hemaijo":
                 tinggi_hema = 140.0 * OBSTACLE_HEMAIJO_SCALE
                 self.obstacles.append({
@@ -109,7 +122,26 @@ class GamePlay:
                     "scale": OBSTACLE_HEMAIJO_SCALE,
                     "speed_mult": 1.0,
                 })
-            else:
+
+            elif jenis == "hemahitam":
+                self.obstacles.append({
+                    "type": "hemahitam",
+                    "x": float(SCREEN_WIDTH + 120),
+                    "y": float(GROUND_Y - (362.8 * OBSTACLE_HEMAHITAM_SCALE)),
+                    "scale": OBSTACLE_HEMAHITAM_SCALE,
+                    "speed_mult": 1.0,
+                })
+
+            elif jenis == "ukmkaos":
+                self.obstacles.append({
+                    "type": "ukmkaos",
+                    "x": float(SCREEN_WIDTH + 120),
+                    "y": float(GROUND_Y - (362,8 * OBSTACLE_UKMKAOS_SCALE)),
+                    "scale": OBSTACLE_UKMKAOS_SCALE,
+                    "speed_mult": 1.0,
+                })
+
+            elif jenis == "poster":
                 self.obstacles.append({
                     "type": "poster",
                     "x": float(SCREEN_WIDTH + 120),
@@ -117,26 +149,47 @@ class GamePlay:
                     "scale": OBSTACLE_POSTER_SCALE,
                     "speed_mult": 1.15,
                 })
+
             speed_ratio = SCROLL_SPEED / self.current_speed
             self.spawn_timer = random.uniform(1.8, 3.2) * speed_ratio
 
         for obs in self.obstacles:
             obs["x"] -= self.current_speed * obs.get("speed_mult", 1.0) * dt
-        self.obstacles = [obs for obs in self.obstacles if obs["x"] > -150]
+
+        self.obstacles = [
+            obs for obs in self.obstacles if obs["x"] > -150
+        ]
 
         player_hitbox = self.get_player_hitbox()
+
         for obs in self.obstacles:
             if obs["type"] == "bpn":
                 obs_hitbox = buat_hitbox_obstacle_bpn(
                     (int(obs["x"]), int(obs["y"])),
                     scale=obs["scale"],
                 )
+
             elif obs["type"] == "hemaijo":
                 obs_hitbox = buat_hitbox_obstacle_hemaijo(
                     obs["x"],
                     obs["y"],
                     scale=obs["scale"],
                 )
+
+            elif obs["type"] == "hemahitam":
+                obs_hitbox = buat_hitbox_obstacle_hemahitam(
+                    obs["x"],
+                    obs["y"],                           
+                    scale=obs["scale"],
+                )
+
+            elif obs["type"] == "ukmkaos":
+                obs_hitbox = buat_hitbox_obstacle_UKMKaos(
+                    obs["x"],
+                    obs["y"],                           
+                    scale=obs["scale"],
+                )
+
             else:
                 obs_hitbox = buat_hitbox_obstacle_poster(
                     obs["x"],
@@ -155,7 +208,11 @@ class GamePlay:
         )
 
         ctx.save()
-        ctx.set_source_rgb(BG_COLOR[0] / 255.0, BG_COLOR[1] / 255.0, BG_COLOR[2] / 255.0)
+        ctx.set_source_rgb(
+            BG_COLOR[0] / 255.0,
+            BG_COLOR[1] / 255.0,
+            BG_COLOR[2] / 255.0
+        )
         ctx.rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
         ctx.fill()
 
@@ -172,12 +229,24 @@ class GamePlay:
             cx += cloud_spacing
 
         # Tanah
-        ctx.set_source_rgb(GROUND_COLOR[0] / 255.0, GROUND_COLOR[1] / 255.0, GROUND_COLOR[2] / 255.0)
-        ctx.rectangle(0, GROUND_Y, SCREEN_WIDTH, SCREEN_HEIGHT - GROUND_Y)
+        ctx.set_source_rgb(
+            GROUND_COLOR[0] / 255.0,
+            GROUND_COLOR[1] / 255.0,
+            GROUND_COLOR[2] / 255.0
+        )
+        ctx.rectangle(
+            0, GROUND_Y,
+            SCREEN_WIDTH,
+            SCREEN_HEIGHT - GROUND_Y
+        )
         ctx.fill()
 
         # Garis pijakan tanah
-        ctx.set_source_rgb(GROUND_LINE_COLOR[0] / 255.0, GROUND_LINE_COLOR[1] / 255.0, GROUND_LINE_COLOR[2] / 255.0)
+        ctx.set_source_rgb(
+            GROUND_LINE_COLOR[0] / 255.0,
+            GROUND_LINE_COLOR[1] / 255.0,
+            GROUND_LINE_COLOR[2] / 255.0
+        )
         ctx.set_line_width(4)
         ctx.move_to(0, GROUND_Y)
         ctx.line_to(SCREEN_WIDTH, GROUND_Y)
@@ -188,6 +257,7 @@ class GamePlay:
         mark_offset = self.scroll_x % mark_spacing
         ctx.set_line_width(3)
         mx = -mark_offset
+
         while mx < SCREEN_WIDTH + mark_spacing:
             ctx.move_to(mx, GROUND_Y + 22)
             ctx.line_to(mx - 22, GROUND_Y + 46)
@@ -196,13 +266,49 @@ class GamePlay:
 
         ctx.restore()
 
+        # Menggambar obstacle
         for obs in self.obstacles:
             if obs["type"] == "bpn":
-                gambar_obstacle_bpn(ctx, obs["x"], obs["y"], self.waktu, scale=obs["scale"])
+                gambar_obstacle_bpn(
+                    ctx,
+                    obs["x"],
+                    obs["y"],
+                    self.waktu,
+                    scale=obs["scale"]
+                )
+
             elif obs["type"] == "hemaijo":
-                gambar_obstacle_hemaijo(ctx, obs["x"], obs["y"], scale=obs["scale"])
+                gambar_obstacle_hemaijo(
+                    ctx,
+                    obs["x"],
+                    obs["y"],
+                    scale=obs["scale"]
+                )
+
+            elif obs["type"] == "hemahitam":
+                gambar_model_hemahitam(
+                    ctx,
+                    obs["x"],
+                    obs["y"],
+                    scale=obs["scale"]
+                )
+
+            elif obs["type"] == "ukmkaos":
+                gambar_model_ukmkaos(
+                    ctx,
+                    obs["x"],
+                    obs["y"],
+                    scale=obs["scale"]
+                )
+
             else:
-                gambar_obstacle_poster(ctx, obs["x"], obs["y"], self.waktu, scale=obs["scale"])
+                gambar_obstacle_poster(
+                    ctx,
+                    obs["x"],
+                    obs["y"],
+                    self.waktu,
+                    scale=obs["scale"]
+                )
 
         # Pose lari
         if math.sin(self.walk_phase) >= 0:
