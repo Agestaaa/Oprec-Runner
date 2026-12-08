@@ -17,9 +17,12 @@ from constants import (
 from poster import buat_hitbox_obstacle_poster, gambar_obstacle_poster
 from runner_sprite import FOOT_OFFSET_Y, draw_run_1, draw_run_2
 from bpn import gambar_obstacle_bpn, buat_hitbox_obstacle_bpn
+from hemaijo import gambar_obstacle_hemaijo, buat_hitbox_obstacle_hemaijo
 
 OBSTACLE_SCALE = 0.45
 OBSTACLE_POSTER_SCALE = 0.45
+OBSTACLE_HEMAIJO_SCALE = 1.0
+
 
 class GamePlay:
     def __init__(self):
@@ -43,8 +46,6 @@ class GamePlay:
         self.prev_jump_pressed = False
 
         self.current_speed = float(SCROLL_SPEED)
-
-        self.waktu = 0.0
         self.score = 0
 
     def get_player_hitbox(self):
@@ -90,7 +91,7 @@ class GamePlay:
 
         self.spawn_timer -= dt
         if self.spawn_timer <= 0:
-            jenis = random.choice(["bpn", "poster"])
+            jenis = random.choice(["bpn", "poster", "hemaijo"])
             if jenis == "bpn":
                 self.obstacles.append({
                     "type": "bpn",
@@ -99,19 +100,28 @@ class GamePlay:
                     "scale": OBSTACLE_SCALE,
                     "speed_mult": 1.0,
                 })
+            elif jenis == "hemaijo":
+                tinggi_hema = 140.0 * OBSTACLE_HEMAIJO_SCALE
+                self.obstacles.append({
+                    "type": "hemaijo",
+                    "x": float(SCREEN_WIDTH + 120),
+                    "y": float(GROUND_Y - tinggi_hema),
+                    "scale": OBSTACLE_HEMAIJO_SCALE,
+                    "speed_mult": 1.0,
+                })
             else:
                 self.obstacles.append({
                     "type": "poster",
                     "x": float(SCREEN_WIDTH + 120),
-                    "y": float(GROUND_Y - 140), 
+                    "y": float(GROUND_Y - 140),
                     "scale": OBSTACLE_POSTER_SCALE,
-                    "speed_mult": 1.15,         
+                    "speed_mult": 1.15,
                 })
             speed_ratio = SCROLL_SPEED / self.current_speed
             self.spawn_timer = random.uniform(1.8, 3.2) * speed_ratio
 
         for obs in self.obstacles:
-            obs["x"] -= self.current_speed * dt
+            obs["x"] -= self.current_speed * obs.get("speed_mult", 1.0) * dt
         self.obstacles = [obs for obs in self.obstacles if obs["x"] > -150]
 
         player_hitbox = self.get_player_hitbox()
@@ -119,6 +129,12 @@ class GamePlay:
             if obs["type"] == "bpn":
                 obs_hitbox = buat_hitbox_obstacle_bpn(
                     (int(obs["x"]), int(obs["y"])),
+                    scale=obs["scale"],
+                )
+            elif obs["type"] == "hemaijo":
+                obs_hitbox = buat_hitbox_obstacle_hemaijo(
+                    obs["x"],
+                    obs["y"],
                     scale=obs["scale"],
                 )
             else:
@@ -137,7 +153,7 @@ class GamePlay:
         self.text_items.append(
             (f"SKOR: {self.score}", SCREEN_WIDTH - 110, 35, 36, (30, 30, 30))
         )
-        
+
         ctx.save()
         ctx.set_source_rgb(BG_COLOR[0] / 255.0, BG_COLOR[1] / 255.0, BG_COLOR[2] / 255.0)
         ctx.rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -167,7 +183,7 @@ class GamePlay:
         ctx.line_to(SCREEN_WIDTH, GROUND_Y)
         ctx.stroke()
 
-        # tekstur tanah
+        # Tekstur tanah
         mark_spacing = 80.0
         mark_offset = self.scroll_x % mark_spacing
         ctx.set_line_width(3)
@@ -183,9 +199,12 @@ class GamePlay:
         for obs in self.obstacles:
             if obs["type"] == "bpn":
                 gambar_obstacle_bpn(ctx, obs["x"], obs["y"], self.waktu, scale=obs["scale"])
+            elif obs["type"] == "hemaijo":
+                gambar_obstacle_hemaijo(ctx, obs["x"], obs["y"], scale=obs["scale"])
             else:
                 gambar_obstacle_poster(ctx, obs["x"], obs["y"], self.waktu, scale=obs["scale"])
-        # pose lari
+
+        # Pose lari
         if math.sin(self.walk_phase) >= 0:
             draw_run_1(ctx, self.x, self.y)
         else:
