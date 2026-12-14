@@ -3,21 +3,19 @@ import cairo
 import pygame
 
 
-def buat_hitbox_obstacle_hemaijo(x, y, scale=0.45, pad_x=6.0, pad_y=12.0):
-    """Kembalikan pygame.Rect hitbox yang lebih kecil & pas untuk obstacle hemaijo."""
-    w = 120.0 * scale
-    h = 140.0 * scale
-    px = pad_x * scale
-    py = pad_y * scale
-    hb_x = x + px
-    hb_y = y + py
-    hb_w = max(1.0, w - 2.0 * px)
-    hb_h = max(1.0, h - 2.0 * py)
-    return pygame.Rect(int(hb_x), int(hb_y), int(hb_w), int(hb_h))
-
+def buat_hitbox_obstacle_hemaijo(x, y, scale=0.45, pad_x=0.0, pad_y=0.0):
+    offset_x = (38.0 + pad_x) * scale
+    offset_y = (22.0 + pad_y) * scale
+    hb_w = max(1.0, (44.0 - 2.0 * pad_x) * scale)
+    hb_h = max(1.0, (118.0 - 2.0 * pad_y) * scale)
+    return pygame.Rect(
+        int(x + offset_x),
+        int(y + offset_y),
+        int(hb_w),
+        int(hb_h),
+    )
 
 def gambar_obstacle_hemaijo(ctx, x, y, scale=0.45):
-    """Gambar obstacle hemaijo ke cairo.Context (ctx) di posisi kiri-atas (x, y)."""
     ctx.save()
     ctx.translate(x, y)
     ctx.scale(scale, scale)
