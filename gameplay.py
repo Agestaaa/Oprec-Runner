@@ -30,6 +30,8 @@ from hemahitam import gambar_model_hemahitam, buat_hitbox_obstacle_hemahitam
 from UKMKaos import gambar_model_ukmkaos, buat_hitbox_obstacle_UKMKaos
 from matahari import gambar_matahari
 from rumput import gambar_rumput
+from baliho import gambar_baliho
+from hemakrem import gambar_model_hemakrem, buat_hitbox_obstacle_hemakrem
 from Xbanner import (
     KAKI_BOTTOM_Y,
     buat_hitbox_obstacle_xbanner,
@@ -42,6 +44,7 @@ OBSTACLE_HEMAIJO_SCALE = 1.0
 OBSTACLE_HEMAHITAM_SCALE = 0.40
 OBSTACLE_UKMKAOS_SCALE = 0.35
 OBSTACLE_XBANNER_SCALE = 0.15
+OBSTACLE_HEMAKREM_SCALE = 0.35
 
 class GamePlay:
     def __init__(self):
@@ -63,6 +66,9 @@ class GamePlay:
         self.spawn_timer = 1.5
         self.game_over = False
         self.prev_jump_pressed = False
+
+        self.baliho_x = float(PLAYER_START_X + 1150)
+        self.baliho_aktif = True
 
         self.current_speed = float(SCROLL_SPEED)
         self.score = 0
@@ -96,6 +102,10 @@ class GamePlay:
         self.waktu += dt
         self.score = int(self.waktu * 10)
         self.scroll_x = (self.scroll_x + self.current_speed * dt) % SCREEN_WIDTH
+        if self.baliho_aktif:
+            self.baliho_x -= self.current_speed * dt
+            if self.baliho_x < -250:
+                self.baliho_aktif = False
         self.walk_phase += dt * 10.0
 
         if jump_pressed and self.is_grounded:
@@ -142,7 +152,8 @@ class GamePlay:
                 "hemaijo",
                 "hemahitam",
                 "ukmkaos",
-                "xbanner"
+                "xbanner",
+                "hemakrem"
             ])
 
             if jenis == "bpn":
@@ -200,6 +211,15 @@ class GamePlay:
                     "speed_mult": 1.0,
                 })
 
+            elif jenis == "hemakrem":
+                self.obstacles.append({
+                    "type": "hemakrem",
+                    "x": float(SCREEN_WIDTH + 120),
+                    "y": float(GROUND_Y - (398.0 * OBSTACLE_HEMAKREM_SCALE)),
+                    "scale": OBSTACLE_HEMAKREM_SCALE,
+                    "speed_mult": 1.0,
+                })
+
             speed_ratio = SCROLL_SPEED / self.current_speed
             self.spawn_timer = random.uniform(2.2, 3.2) * speed_ratio
 
@@ -242,6 +262,13 @@ class GamePlay:
 
             elif obs["type"] == "xbanner":
                 obs_hitbox = buat_hitbox_obstacle_xbanner(
+                    obs["x"],
+                    obs["y"],
+                    scale=obs["scale"],
+                )
+
+            elif obs["type"] == "hemakrem":
+                obs_hitbox = buat_hitbox_obstacle_hemakrem(
                     obs["x"],
                     obs["y"],
                     scale=obs["scale"],
@@ -322,6 +349,9 @@ class GamePlay:
 
         ctx.restore()
 
+        if self.baliho_aktif:
+            gambar_baliho(ctx, self.baliho_x, GROUND_Y, scale=0.55)
+
         for obs in self.obstacles:
             if obs["type"] == "bpn":
                 gambar_obstacle_bpn(
@@ -365,6 +395,14 @@ class GamePlay:
                     scale=obs["scale"],
                 )
 
+            elif obs["type"] == "hemakrem":
+                gambar_model_hemakrem(
+                    ctx,
+                    obs["x"],
+                    obs["y"],
+                    scale=obs["scale"],
+                )
+
             else:
                 gambar_obstacle_poster(
                     ctx,
@@ -374,7 +412,6 @@ class GamePlay:
                     scale=obs["scale"]
                 )
 
-        # Pose karakter (lompat / jatuh / nunduk / lari)
         if not self.is_grounded:
             if self.vy < 0:
                 draw_jump(ctx, self.x, self.y)
