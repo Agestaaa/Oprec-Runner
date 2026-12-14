@@ -1,0 +1,26 @@
+def gambar_rumput(ctx, x, y, scale=0.25):
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(scale, scale)
+    ctx.translate(-225, -250)
+
+    ctx.set_source_rgb(0.145, 0.541, 0.161)
+    ctx.move_to(200, 250)
+    ctx.curve_to(180, 200, 170, 190, 160, 180)
+    ctx.line_to(200, 200)
+    ctx.curve_to(200, 190, 190, 170, 170, 150)
+    ctx.line_to(200, 175)
+    ctx.curve_to(200, 160, 210, 140, 230, 130)
+    ctx.curve_to(215, 150, 215, 160, 220, 175)
+    ctx.curve_to(225, 160, 250, 150, 270, 170)
+    ctx.curve_to(250, 160, 240, 180, 240, 200)
+    ctx.curve_to(250, 200, 260, 185, 265, 180)
+    ctx.curve_to(265, 180, 250, 210, 250, 250)
+    ctx.close_path()
+    ctx.fill_preserve()
+
+    ctx.set_source_rgb(0.08, 0.35, 0.09)
+    ctx.set_line_width(4)
+    ctx.stroke()
+
+    ctx.restore()

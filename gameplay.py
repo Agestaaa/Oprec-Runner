@@ -20,6 +20,8 @@ from bpn import gambar_obstacle_bpn, buat_hitbox_obstacle_bpn
 from hemaijo import gambar_obstacle_hemaijo, buat_hitbox_obstacle_hemaijo
 from hemahitam import gambar_model_hemahitam, buat_hitbox_obstacle_hemahitam
 from UKMKaos import gambar_model_ukmkaos, buat_hitbox_obstacle_UKMKaos
+from matahari import gambar_matahari
+from rumput import gambar_rumput
 
 OBSTACLE_SCALE = 0.45
 OBSTACLE_POSTER_SCALE = 0.45
@@ -136,7 +138,7 @@ class GamePlay:
                 self.obstacles.append({
                     "type": "ukmkaos",
                     "x": float(SCREEN_WIDTH + 120),
-                    "y": float(GROUND_Y - (362,8 * OBSTACLE_UKMKAOS_SCALE)),
+                    "y": float(GROUND_Y - (362.8 * OBSTACLE_UKMKAOS_SCALE)),
                     "scale": OBSTACLE_UKMKAOS_SCALE,
                     "speed_mult": 1.0,
                 })
@@ -208,13 +210,11 @@ class GamePlay:
         )
 
         ctx.save()
-        ctx.set_source_rgb(
-            BG_COLOR[0] / 255.0,
-            BG_COLOR[1] / 255.0,
-            BG_COLOR[2] / 255.0
-        )
+        ctx.set_source_rgb(BG_COLOR[0] / 255.0, BG_COLOR[1] / 255.0, BG_COLOR[2] / 255.0)
         ctx.rectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
         ctx.fill()
+
+        gambar_matahari(ctx, 860, 95, self.waktu, scale=0.35)
 
         cloud_spacing = 260.0
         cloud_offset = (self.scroll_x * 0.35) % cloud_spacing
@@ -253,20 +253,16 @@ class GamePlay:
         ctx.stroke()
 
         # Tekstur tanah
-        mark_spacing = 80.0
+        mark_spacing = 200.0
         mark_offset = self.scroll_x % mark_spacing
-        ctx.set_line_width(3)
         mx = -mark_offset
 
         while mx < SCREEN_WIDTH + mark_spacing:
-            ctx.move_to(mx, GROUND_Y + 22)
-            ctx.line_to(mx - 22, GROUND_Y + 46)
-            ctx.stroke()
+            gambar_rumput(ctx, mx, GROUND_Y, scale=0.35)
             mx += mark_spacing
 
         ctx.restore()
 
-        # Menggambar obstacle
         for obs in self.obstacles:
             if obs["type"] == "bpn":
                 gambar_obstacle_bpn(
