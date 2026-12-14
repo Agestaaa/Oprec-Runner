@@ -22,12 +22,18 @@ from hemahitam import gambar_model_hemahitam, buat_hitbox_obstacle_hemahitam
 from UKMKaos import gambar_model_ukmkaos, buat_hitbox_obstacle_UKMKaos
 from matahari import gambar_matahari
 from rumput import gambar_rumput
+from Xbanner import (
+    KAKI_BOTTOM_Y,
+    buat_hitbox_obstacle_xbanner,
+    gambar_obstacle_xbanner,
+)
 
 OBSTACLE_SCALE = 0.45
 OBSTACLE_POSTER_SCALE = 0.45
 OBSTACLE_HEMAIJO_SCALE = 1.0
 OBSTACLE_HEMAHITAM_SCALE = 0.40
-OBSTACLE_UKMKAOS_SCALE = 0.40
+OBSTACLE_UKMKAOS_SCALE = 0.35
+OBSTACLE_XBANNER_SCALE = 0.15
 
 
 class GamePlay:
@@ -53,6 +59,13 @@ class GamePlay:
 
         self.current_speed = float(SCROLL_SPEED)
         self.score = 0
+
+        self.clouds = [
+            {"x": 180.0, "y": 100.0, "scale": 1.0, "speed_mult": 0.30},
+            {"x": 520.0, "y": 130.0, "scale": 0.85, "speed_mult": 0.25},
+            {"x": 820.0, "y": 90.0, "scale": 1.15, "speed_mult": 0.35},
+        ]
+        self.cloud_spawn_timer = random.uniform(1.5, 3.0)
 
     def get_player_hitbox(self):
         lebar = 44
@@ -97,13 +110,32 @@ class GamePlay:
 
         self.spawn_timer -= dt
 
+        self.cloud_spawn_timer -= dt
+        if self.cloud_spawn_timer <= 0:
+            self.clouds.append({
+                "x": float(SCREEN_WIDTH + 80),
+                "y": random.uniform(75.0, 145.0),
+                "scale": random.uniform(0.8, 1.25),
+                "speed_mult": random.uniform(0.25, 0.40),
+            })
+            speed_ratio = SCROLL_SPEED / self.current_speed
+            self.cloud_spawn_timer = random.uniform(2.0, 4.0) * speed_ratio
+
+        for cloud in self.clouds:
+            cloud["x"] -= self.current_speed * cloud["speed_mult"] * dt
+
+        self.clouds = [
+            cloud for cloud in self.clouds if cloud["x"] > -120
+        ]
+
         if self.spawn_timer <= 0:
             jenis = random.choice([
                 "bpn",
                 "poster",
                 "hemaijo",
                 "hemahitam",
-                "ukmkaos"
+                "ukmkaos",
+                "xbanner"
             ])
 
             if jenis == "bpn":
@@ -129,7 +161,7 @@ class GamePlay:
                 self.obstacles.append({
                     "type": "hemahitam",
                     "x": float(SCREEN_WIDTH + 120),
-                    "y": float(GROUND_Y - (362.8 * OBSTACLE_HEMAHITAM_SCALE)),
+                    "y": float(GROUND_Y - (359.0 * OBSTACLE_HEMAHITAM_SCALE)),
                     "scale": OBSTACLE_HEMAHITAM_SCALE,
                     "speed_mult": 1.0,
                 })
@@ -138,7 +170,7 @@ class GamePlay:
                 self.obstacles.append({
                     "type": "ukmkaos",
                     "x": float(SCREEN_WIDTH + 120),
-                    "y": float(GROUND_Y - (362.8 * OBSTACLE_UKMKAOS_SCALE)),
+                    "y": float(GROUND_Y - (398.0 * OBSTACLE_UKMKAOS_SCALE)),
                     "scale": OBSTACLE_UKMKAOS_SCALE,
                     "speed_mult": 1.0,
                 })
@@ -152,8 +184,17 @@ class GamePlay:
                     "speed_mult": 1.15,
                 })
 
+            elif jenis == "xbanner":
+                self.obstacles.append({
+                    "type": "xbanner",
+                    "x": float(SCREEN_WIDTH + 120),
+                    "y": float(GROUND_Y - (KAKI_BOTTOM_Y * OBSTACLE_XBANNER_SCALE)),
+                    "scale": OBSTACLE_XBANNER_SCALE,
+                    "speed_mult": 1.0,
+                })
+
             speed_ratio = SCROLL_SPEED / self.current_speed
-            self.spawn_timer = random.uniform(1.8, 3.2) * speed_ratio
+            self.spawn_timer = random.uniform(2.2, 3.2) * speed_ratio
 
         for obs in self.obstacles:
             obs["x"] -= self.current_speed * obs.get("speed_mult", 1.0) * dt
@@ -192,6 +233,13 @@ class GamePlay:
                     scale=obs["scale"],
                 )
 
+            elif obs["type"] == "xbanner":
+                obs_hitbox = buat_hitbox_obstacle_xbanner(
+                    obs["x"],
+                    obs["y"],
+                    scale=obs["scale"],
+                )
+
             else:
                 obs_hitbox = buat_hitbox_obstacle_poster(
                     obs["x"],
@@ -216,17 +264,21 @@ class GamePlay:
 
         gambar_matahari(ctx, 860, 95, self.waktu, scale=0.35)
 
-        cloud_spacing = 260.0
-        cloud_offset = (self.scroll_x * 0.35) % cloud_spacing
         ctx.set_source_rgba(1.0, 1.0, 1.0, 0.75)
+        for cloud in self.clouds:
+            ctx.save()
+            ctx.translate(cloud["x"], cloud["y"])
+            ctx.scale(cloud["scale"], cloud["scale"])
 
-        cx = -cloud_offset
-        while cx < SCREEN_WIDTH + cloud_spacing:
-            ctx.arc(cx + 50, 110, 22, 0, 2 * math.pi)
-            ctx.arc(cx + 72, 102, 26, 0, 2 * math.pi)
-            ctx.arc(cx + 96, 110, 20, 0, 2 * math.pi)
+            ctx.new_sub_path()
+            ctx.arc(-22, 0, 22, 0, 2 * math.pi)
+            ctx.new_sub_path()
+            ctx.arc(0, -8, 26, 0, 2 * math.pi)
+            ctx.new_sub_path()
+            ctx.arc(24, 0, 20, 0, 2 * math.pi)
             ctx.fill()
-            cx += cloud_spacing
+
+            ctx.restore()
 
         # Tanah
         ctx.set_source_rgb(
@@ -295,6 +347,15 @@ class GamePlay:
                     obs["x"],
                     obs["y"],
                     scale=obs["scale"]
+                )
+
+            elif obs["type"] == "xbanner":
+                gambar_obstacle_xbanner(
+                    ctx,
+                    obs["x"],
+                    obs["y"],
+                    self.waktu,
+                    scale=obs["scale"],
                 )
 
             else:

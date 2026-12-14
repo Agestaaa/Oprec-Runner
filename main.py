@@ -4,7 +4,6 @@ from constants import SCREEN_WIDTH, SCREEN_HEIGHT, FPS, BUTTON_TEXT_COLOR
 from menu import Menu
 from gameplay import GamePlay
 
-
 def cairo_surface_to_pygame(cairo_surface):
     buf = cairo_surface.get_data()
     width = cairo_surface.get_width()

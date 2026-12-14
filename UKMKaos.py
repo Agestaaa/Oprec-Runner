@@ -12,12 +12,12 @@ celana = (0.20, 0.22, 0.28)
 
 derajat = math.pi / 180
 
-def buat_hitbox_obstacle_UKMKaos(x, y, scale=0.40):
-    w = 222.0 * scale
-    h = 326.8 * scale
-
-    offset_x = 139.0 * scale
-    offset_y = 36.0 * scale
+def buat_hitbox_obstacle_UKMKaos(x, y, scale=0.35):
+    """Kembalikan pygame.Rect hitbox yang pas dari kepala sampai telapak kaki."""
+    offset_x = 185.0 * scale
+    offset_y = 28.0 * scale
+    w = 130.0 * scale
+    h = 370.0 * scale 
 
     return pygame.Rect(
         int(x + offset_x),
@@ -186,7 +186,7 @@ def kaki_kanan(ctx):
 
 
 # Fungsi utama untuk gameplay.py
-def gambar_model_ukmkaos(ctx, x=0, y=0, scale=1.0):
+def gambar_model_ukmkaos(ctx, x=0, y=0, scale=0.4):
     ctx.save()
 
     ctx.translate(x, y)

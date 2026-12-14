@@ -10,11 +10,10 @@ list_putih = (0.95, 0.96, 0.98)
 celana = (0.22, 0.26, 0.34)
 
 def buat_hitbox_obstacle_hemahitam(x, y, scale=0.40):
-    w = 222.0 * scale
-    h = 326.8 * scale
-
-    offset_x = 139.0 * scale
-    offset_y = 36.0 * scale
+    offset_x = 185.0 * scale
+    offset_y = 38.0 * scale
+    w = 130.0 * scale
+    h = 321.0 * scale
 
     return pygame.Rect(
         int(x + offset_x),
