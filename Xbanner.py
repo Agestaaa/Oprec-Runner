@@ -10,7 +10,6 @@ BANNER_BOX = (130.0, 100.0, 340.0, 880.0)  # bx, by, bw, bh
 _CACHED_IMG = None
 _CACHED_FILENAME = None
 
-
 def _get_poster_image(nama_file="poster_oprec.png"):
     """Load PNG poster sekali saja (di-cache) agar performa gameplay tetap lancar."""
     global _CACHED_IMG, _CACHED_FILENAME
@@ -25,7 +24,6 @@ def _get_poster_image(nama_file="poster_oprec.png"):
     if os.path.exists(path_foto):
         _CACHED_IMG = cairo.ImageSurface.create_from_png(path_foto)
     return _CACHED_IMG
-
 
 def _gambar_papan_dan_foto(ctx, bx, by, bw, bh, nama_file="poster_oprec.png"):
     """Gambar papan banner gradasi, foto poster di dalamnya, dan lubang sudut."""
@@ -75,9 +73,6 @@ def _gambar_papan_dan_foto(ctx, bx, by, bw, bh, nama_file="poster_oprec.png"):
         ctx.arc(sx, sy, 7, 0, 2 * math.pi)
         ctx.fill()
 
-
-# --- OBSTACLE 1: X-BANNER (dengan tiang & kaki penyangga) ---
-
 def buat_hitbox_obstacle_xbanner(x, y, scale=0.22, pad_x=18.0, pad_y=12.0):
     w = BASE_W * scale
     h = KAKI_BOTTOM_Y * scale
@@ -90,7 +85,6 @@ def buat_hitbox_obstacle_xbanner(x, y, scale=0.22, pad_x=18.0, pad_y=12.0):
         int(max(1.0, h - py)),
     )
 
-
 def gambar_obstacle_xbanner(ctx, x, y, waktu=0.0, scale=0.22, nama_file="poster_oprec.png"):
     bx, by, bw, bh = BANNER_BOX
 
@@ -98,22 +92,18 @@ def gambar_obstacle_xbanner(ctx, x, y, waktu=0.0, scale=0.22, nama_file="poster_
     ctx.translate(x, y)
     ctx.scale(scale, scale)
 
-    # Tiang penyangga X (dipertebal agar tetap terlihat saat di-scale kecil)
     ctx.set_source_rgb(0.18, 0.19, 0.22)
     ctx.set_line_width(20)
     ctx.set_line_cap(cairo.LINE_CAP_ROUND)
 
-    # Kaki penyangga bagian bawah
     ctx.move_to(bx + bw / 2.0, by + bh / 2.0)
     ctx.line_to(bx + bw + 55.0, by + bh + 65.0)
     ctx.stroke()
 
-    # Garis diagonal X kiri-atas ke kanan-bawah
     ctx.move_to(bx - 25.0, by - 35.0)
     ctx.line_to(bx + bw + 25.0, by + bh + 35.0)
     ctx.stroke()
 
-    # Garis diagonal X kanan-atas ke kiri-bawah
     ctx.move_to(bx + bw + 25.0, by - 35.0)
     ctx.line_to(bx - 25.0, by + bh + 35.0)
     ctx.stroke()
@@ -121,22 +111,18 @@ def gambar_obstacle_xbanner(ctx, x, y, waktu=0.0, scale=0.22, nama_file="poster_
     _gambar_papan_dan_foto(ctx, bx, by, bw, bh, nama_file=nama_file)
     ctx.restore()
 
-
-# --- OBSTACLE 2: POSTER SAJA (tanpa tiang/kaki X) ---
-
-def buat_hitbox_obstacle_poster(x, y, scale=0.22, pad_x=135.0, pad_y=105.0):
-    _, _, bw, bh = BANNER_BOX
-    w = bw * scale
-    h = bh * scale
-    px = pad_x * scale
-    py = pad_y * scale
+def buat_hitbox_obstacle_xbanner(x, y, scale=0.22, pad_x=8.0, pad_y=8.0):
+    bx, by, bw, bh = BANNER_BOX
+    hb_x = x + (bx + pad_x) * scale
+    hb_y = y + (by + pad_y) * scale
+    hb_w = max(1.0, (bw - 2.0 * pad_x) * scale)
+    hb_h = max(1.0, (KAKI_BOTTOM_Y - by - pad_y) * scale)
     return pygame.Rect(
-        int(x + px),
-        int(y + py),
-        int(max(1.0, w - 2.0 * px)),
-        int(max(1.0, h - 2.0 * py)),
+        int(hb_x),
+        int(hb_y),
+        int(hb_w),
+        int(hb_h),
     )
-
 
 def gambar_obstacle_poster(ctx, x, y, waktu=0.0, scale=0.22, nama_file="poster_oprec.png"):
     _, _, bw, bh = BANNER_BOX
