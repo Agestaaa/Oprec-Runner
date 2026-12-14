@@ -15,7 +15,15 @@ from constants import (
     GRAVITY
 )
 from poster import buat_hitbox_obstacle_poster, gambar_obstacle_poster
-from runner_sprite import FOOT_OFFSET_Y, draw_run_1, draw_run_2
+from runner_sprite import (
+    FOOT_OFFSET_Y,
+    draw_run_1,
+    draw_run_2,
+    draw_jump,
+    draw_fall,
+    draw_crouch_1,
+    draw_crouch_2,
+)
 from bpn import gambar_obstacle_bpn, buat_hitbox_obstacle_bpn
 from hemaijo import gambar_obstacle_hemaijo, buat_hitbox_obstacle_hemaijo
 from hemahitam import gambar_model_hemahitam, buat_hitbox_obstacle_hemahitam
@@ -28,7 +36,6 @@ OBSTACLE_POSTER_SCALE = 0.45
 OBSTACLE_HEMAIJO_SCALE = 1.0
 OBSTACLE_HEMAHITAM_SCALE = 0.40
 OBSTACLE_UKMKAOS_SCALE = 0.40
-
 
 class GamePlay:
     def __init__(self):
@@ -306,11 +313,22 @@ class GamePlay:
                     scale=obs["scale"]
                 )
 
-        # Pose lari
-        if math.sin(self.walk_phase) >= 0:
-            draw_run_1(ctx, self.x, self.y)
+        # Pose karakter (lompat / jatuh / nunduk / lari)
+        if not self.is_grounded:
+            if self.vy < 0:
+                draw_jump(ctx, self.x, self.y)
+            else:
+                draw_fall(ctx, self.x, self.y)
+        elif self.is_crouching:
+            if math.sin(self.walk_phase) >= 0:
+                draw_crouch_1(ctx, self.x, self.y)
+            else:
+                draw_crouch_2(ctx, self.x, self.y)
         else:
-            draw_run_2(ctx, self.x, self.y)
+            if math.sin(self.walk_phase) >= 0:
+                draw_run_1(ctx, self.x, self.y)
+            else:
+                draw_run_2(ctx, self.x, self.y)
 
         if self.game_over:
             self.text_items.append(
