@@ -103,10 +103,23 @@ def draw_character_base(ctx, x, y, pose):
     ctx.translate(x, y + pose.get("bob_y", 0))
     ctx.rotate(math.radians(pose.get("lean", 0)))
 
-    # 1. Tangan Belakang
+    # 1. Kaki Belakang
+    _draw_side_leg(ctx, -1, 99, pose["back_leg"])
+
+    # 2. Kaki Depan
+    _draw_side_leg(ctx, 2, 99, pose["front_leg"])
+
+    # Transformasi khusus tubuh bagian atas (pinggang ke atas) saat menunduk
+    ctx.save()
+    ctx.translate(0, 99)
+    ctx.rotate(math.radians(pose.get("upper_lean", 0)))
+    ctx.scale(1.0, pose.get("torso_scale_y", 1.0))
+    ctx.translate(0, -99)
+
+    # 3. Tangan Belakang
     _draw_side_arm(ctx, 4, 71, pose["back_arm"])
 
-    # 2. Tas Ransel di Punggung
+    # 4. Tas Ransel di Punggung
     ctx.save()
     ctx.translate(0, pose.get("bag_lift", 0))
     ctx.move_to(-14, 65)
@@ -122,10 +135,7 @@ def draw_character_base(ctx, x, y, pose):
     _draw_path(ctx, BACKPACK_DARK, 2.4)
     ctx.restore()
 
-    # 3. Kaki Belakang
-    _draw_side_leg(ctx, -1, 99, pose["back_leg"])
-
-    # 4. Badan Trapesium Hadap Kanan
+    # 5. Badan Trapesium Hadap Kanan
     ctx.move_to(-15, 66)
     ctx.line_to(14, 66)
     ctx.line_to(19, 98)
@@ -157,10 +167,14 @@ def draw_character_base(ctx, x, y, pose):
     ctx.close_path()
     _draw_path(ctx, BACKPACK, 2.4)
 
-    # 5. Kaki Depan
-    _draw_side_leg(ctx, 2, 99, pose["front_leg"])
+    # 6. Kepala & Rambut (dikompensasi skala Y agar kepala tidak gepeng)
+    ctx.save()
+    scale_y = pose.get("torso_scale_y", 1.0)
+    if scale_y != 1.0:
+        ctx.translate(0, 65)
+        ctx.scale(1.0, 1.0 / scale_y)
+        ctx.translate(0, -65)
 
-    # 6. Kepala & Rambut
     _ellipse(ctx, 0, 35, 35, 30, SKIN, 3.2)
 
     ctx.move_to(-16, 61)
@@ -221,9 +235,12 @@ def draw_character_base(ctx, x, y, pose):
         ctx.set_line_width(2.6)
         ctx.stroke()
 
+    ctx.restore()
+
     # 7. Tangan Depan
     _draw_side_arm(ctx, -2, 72, pose["front_arm"])
 
+    ctx.restore()
     ctx.restore()
 
 
@@ -277,4 +294,34 @@ def draw_fall(ctx, x, y):
         "front_arm": -160,
         "back_arm": -140,
         "mouth_open": True,
+    })
+
+
+def draw_crouch_1(ctx, x, y):
+    #Pose Nunduk Lari 1
+    draw_character_base(ctx, x, y, {
+        "bob_y": 2,
+        "lean": 0,
+        "upper_lean": 38,
+        "torso_scale_y": 0.65,
+        "bag_lift": 0,
+        "front_leg": -28,
+        "back_leg": 28,
+        "front_arm": 42,
+        "back_arm": -42,
+    })
+
+
+def draw_crouch_2(ctx, x, y):
+    #Pose Nunduk Lari 2
+    draw_character_base(ctx, x, y, {
+        "bob_y": 0,
+        "lean": 0,
+        "upper_lean": 38,
+        "torso_scale_y": 0.65,
+        "bag_lift": 0,
+        "front_leg": 28,
+        "back_leg": -28,
+        "front_arm": -42,
+        "back_arm": 42,
     })
