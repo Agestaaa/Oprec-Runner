@@ -32,6 +32,7 @@ from matahari import gambar_matahari
 from rumput import gambar_rumput
 from baliho import gambar_baliho
 from hemakrem import gambar_model_hemakrem, buat_hitbox_obstacle_hemakrem
+from gedung import gambar_gedung
 from Xbanner import (
     KAKI_BOTTOM_Y,
     buat_hitbox_obstacle_xbanner,
@@ -79,6 +80,14 @@ class GamePlay:
             {"x": 820.0, "y": 90.0, "scale": 1.15, "speed_mult": 0.35},
         ]
         self.cloud_spawn_timer = random.uniform(1.5, 3.0)
+
+        self.gedung_jauh = [
+            {"x": 250.0, "scale": 0.36},
+        ]
+
+        self.gedung_dekat = [
+            {"x": 600.0, "scale": 0.56},
+        ]
 
     def get_player_hitbox(self):
         lebar = 44
@@ -144,6 +153,24 @@ class GamePlay:
         self.clouds = [
             cloud for cloud in self.clouds if cloud["x"] > -120
         ]
+
+        for g in self.gedung_jauh:
+            g["x"] -= self.current_speed * 0.20 * dt
+        self.gedung_jauh = [g for g in self.gedung_jauh if g["x"] > -200]
+        while self.gedung_jauh[-1]["x"] < SCREEN_WIDTH + 150:
+            self.gedung_jauh.append({
+                "x": self.gedung_jauh[-1]["x"] + random.uniform(1400.0, 2100.0),
+                "scale": random.uniform(0.32, 0.44),
+            })
+
+        for g in self.gedung_dekat:
+            g["x"] -= self.current_speed * 0.40 * dt
+        self.gedung_dekat = [g for g in self.gedung_dekat if g["x"] > -220]
+        while self.gedung_dekat[-1]["x"] < SCREEN_WIDTH + 180:
+            self.gedung_dekat.append({
+                "x": self.gedung_dekat[-1]["x"] + random.uniform(700.0, 1500.0),
+                "scale": random.uniform(0.46, 0.58),
+            })
 
         if self.spawn_timer <= 0:
             jenis = random.choice([
@@ -313,6 +340,12 @@ class GamePlay:
             ctx.fill()
 
             ctx.restore()
+
+            for g in self.gedung_jauh:
+                gambar_gedung(ctx, g["x"], GROUND_Y, scale=g["scale"], buram=True)
+
+            for g in self.gedung_dekat:
+                gambar_gedung(ctx, g["x"], GROUND_Y, scale=g["scale"], buram=False)
 
         # Tanah
         ctx.set_source_rgb(
